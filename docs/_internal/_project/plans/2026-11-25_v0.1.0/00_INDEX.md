@@ -85,3 +85,17 @@ Choices 1 to 6 accepted. The vocabulary test also matches the whole words `age`,
 - (d) The README example uses origin "A", target "B" and point "C".
 - (e) The golden table holds 1-D exact-ratio rows, zero-axis rows, below-floor rows and non-finite rows, plus one
   Fieller case per shape.
+
+## Run record
+
+| phase | worker | result | commit |
+|-------|--------|--------|--------|
+| 01 | codex gpt-6.2-sol, medium, unit P01_screju_core, plus one resume (r overflow is unmeasured) | 61 tests; golden sha256 c7177f4d stable across reruns; vocabulary greps empty | sc-reju-vector 8011748, tag v0.1.0 |
+| 02 | codex gpt-6.2-sol, medium, unit P02_14761_stage67_adapter | 9 position tests plus 392 footprint_physics tests pass; parity over 7,737,754 rows with position_r bitwise; plane aging and offline_distance within 2.2e-16 | 14761-DM 8e8304556 |
+
+Phase 02 has one difference from the legacy code, off the baseline. A nonzero plane axis whose squared norm underflows
+now reads `unmeasured`, where it read `no_aging_effect`.
+
+Only stage 67 imports `footprint_physics.position`, so it is the one 14761 entry point that needs screju. The base venv
+is root-owned, so screju waits for a root `pip install -e`; until then stage 67 runs with
+`PYTHONPATH=/workspaces/Meta-Aging/01_modules/sc-reju-vector/src`.

@@ -92,6 +92,7 @@ Choices 1 to 6 accepted. The vocabulary test also matches the whole words `age`,
 |-------|--------|--------|--------|
 | 01 | codex gpt-6.2-sol, medium, unit P01_screju_core, plus one resume (r overflow is unmeasured) | 61 tests; golden sha256 c7177f4d stable across reruns; vocabulary greps empty | sc-reju-vector 8011748, tag v0.1.0 |
 | 02 | codex gpt-6.2-sol, medium, unit P02_14761_stage67_adapter | 9 position tests plus 392 footprint_physics tests pass; parity over 7,737,754 rows with position_r bitwise; plane aging and offline_distance within 2.2e-16 | 14761-DM 8e8304556 |
+| 03 | codex gpt-6.2-sol, medium, unit P03_scsen_position_screju; reviewed by meta-aging-78, whose grader is `grader/p03_parity.py` | 87 scsen tests pass. Three-layer parity: both saved masters exact, and `_fieller` exact against 0.5.1 on 6,704 cases. The stage-24 and stage-62 viz guards pass on 0.6.0 | sc-senescence e0d7522; 14616-DM 95f8949; 14782-DM 5387ef5 |
 
 Phase 02 has one difference from the legacy code, off the baseline. A nonzero plane axis whose squared norm underflows
 now reads `unmeasured`, where it read `no_aging_effect`.

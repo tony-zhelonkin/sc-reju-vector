@@ -3,6 +3,7 @@
 import argparse
 import csv
 import io
+import json
 import math
 import sys
 from bisect import bisect_left, bisect_right
@@ -28,6 +29,15 @@ FIELLER_CASES = (
     ("fieller_01", 2, 2, 1, 0.25, 0.125, 1),
     ("fieller_02", 2, 1, 1, 2, 0.25, 1),
     ("fieller_03", 0, 1, 1, 2, 0, 1),
+)
+
+SET_CASES = (
+    ("set_scalar", (0,), (0.3,), (0.1,), None, None),
+    ("set_coherent", (1, 2), (3, 6), (2, 4), None, None),
+    ("set_incoherent", (0, 0), (1, 1), (100, -98), None, None),
+    ("set_weak", (0, 0, 0), (2, 0.1, 1), (1, 3, 2), None, 0.25),
+    ("set_missing", (1, 2, 0), (3, math.nan, 1), (2, 3, 2), None, None),
+    ("set_weighted", (1, 2), (3, 3), (2, 5), (3, 2), None),
 )
 
 VECTOR_FIELDS = ("origin", "target", "point", "residual", "foot")
@@ -96,6 +106,42 @@ def fieller_row(case_id, num, den, var_num, var_den, cov, crit):
     return dict(case_id=case_id, **inputs, lo=lo, hi=hi, shape=shape)
 
 
+def set_row(case_id, origin, target, point, weights, member_floor):
+    """Compute a reference row for a set with a finite reading."""
+    d = len(origin)
+    effective_weights = (1,) * d if weights is None else weights
+    missing = [
+        w == 0 or not all(map(math.isfinite, (a, b, c)))
+        for a, b, c, w in zip(origin, target, point, effective_weights)
+    ]
+    direction = [0 if skip else b - a for a, b, skip in zip(origin, target, missing)]
+    displacement = [0 if skip else c - a for a, c, skip in zip(origin, point, missing)]
+    weak = [
+        not skip and member_floor is not None and abs(a) < member_floor
+        for a, skip in zip(direction, missing)
+    ]
+    axis_squared = sum(w * a * a for w, a in zip(effective_weights, direction))
+    norm = math.sqrt(sum(w * v * v for w, v in zip(effective_weights, displacement)))
+    axis_norm = math.sqrt(axis_squared)
+    dot = sum(w * a * v for w, a, v in zip(effective_weights, direction, displacement))
+    r = displacement[0] / direction[0] if d == 1 and weights is None else dot / axis_squared
+    cosine = dot / (norm * axis_norm)
+    residual = [v - r * a for v, a in zip(displacement, direction)]
+    foot = [0 if skip else o + r * a for o, a, skip in zip(origin, direction, missing)]
+    residual_norm = math.sqrt(sum(w * x * x for w, x in zip(effective_weights, residual)))
+    reason = next((name for name, mask in (("missing_member", missing), ("weak_member", weak))
+                   if any(mask)), "")
+    # Store set metadata in the existing schema to preserve the table prefix.
+    shape = json.dumps(dict(weights=weights, member_floor=member_floor, missing=missing, weak=weak,
+                            members_used=d - sum(missing)), separators=(",", ":"))
+    row = dict(case_id=case_id, d=d, valid=1, r=r, residual_norm=residual_norm, norm=norm,
+               axis_norm=axis_norm, cosine=cosine, reason=reason, unmeasured=0,
+               degenerate_axis=0, below_floor=0, shape=shape)
+    for name, vector in zip(VECTOR_FIELDS, (origin, target, point, residual, foot)):
+        row.update({f"{name}_{i}": value for i, value in enumerate(vector, 1)})
+    return row
+
+
 def golden_bytes():
     stream = io.StringIO(newline="")
     table = csv.DictWriter(stream, FIELDS, lineterminator="\n")
@@ -110,6 +156,7 @@ def golden_bytes():
             lower_label=labels[0], upper_label=labels[1], band_index=index, band_label=labels[index],
         ))
     table.writerows(fieller_row(*case) for case in FIELLER_CASES)
+    table.writerows(set_row(*case) for case in SET_CASES)
     return stream.getvalue().encode("ascii")
 
 

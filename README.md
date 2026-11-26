@@ -55,6 +55,36 @@ Rows without a reason carry `None`. The first two flags make `r` NaN. Rows with
 `below_floor` keep their ratio. The magnitude defaults to the axis norm. Supply
 a finite positive scalar floor and one magnitude per case when overriding it.
 
+## Sets
+
+Use one column per member and one row per case. A shape of `(n,)` represents
+one member across `n` cases and uses the scalar projection when weights are
+omitted. Weights are finite and nonnegative, with one weight per member.
+The ratio is the weighted dot product divided by the weighted squared axis norm.
+Cosine and norms use the same weighted inner product. The residual vector and
+foot use the input coordinates.
+
+A non-finite coordinate or a zero weight marks a member as missing. The
+projection uses zeros for that member's coordinates and retains the reading
+over the present members. A row with no present members is `unmeasured`.
+A finite positive `member_floor` flags present members whose absolute axis
+coordinate falls below it. Those members still contribute to the projection.
+The result adds `members_used` per row and `missing` and `weak` masks per member.
+The `missing_member` and `weak_member` flags follow the three projection flags
+in reason precedence.
+
+```python
+import numpy as np
+import screju as sr
+
+axis = sr.Axis.between([[0.0, 0.0, 0.0]], [[2.0, 1.0, 0.1]])
+point = np.array([[1.0, np.nan, 0.2]])
+reading = sr.project_set(point, axis, weights=[2, 1, 1], member_floor=0.25)
+assert reading.members_used.tolist() == [2]
+assert reading.reason.tolist() == ["missing_member"]
+assert reading.flags["weak_member"].tolist() == [True]
+```
+
 ## Bands and band shares
 
 Provide strictly increasing edges and one more label than edge. With the example
@@ -78,6 +108,84 @@ each stratum. The combinatorial count `n_possible_resamples` multiplies
 `C(2k - 1, k)` across strata of size `k` for bootstrap. One stratum of four units
 has 35 possibilities. For jackknife both counts equal the number of units. The
 stratum key for unstratified draws is `None`.
+
+## Resampling recipes
+
+In this example, each observation has coordinates for two cases. The
+unit-level estimate gives each unit equal weight after averaging its
+observations. The observation-level estimate gives each observation equal
+weight. The member-level recipe resamples columns of the unit-level estimate
+together with the corresponding axis columns and weights.
+
+```python
+import numpy as np
+import screju as sr
+
+origin = np.zeros((2, 3))
+target = np.array([[1.0, 2.0, 3.0], [2.0, 1.0, 2.0]])
+axis = sr.Axis.between(origin, target)
+weights = np.array([1.0, 2.0, 1.0])
+levels = np.array([0.2, 0.4, 0.5, 0.6, 0.9, 1.0, 1.1])
+observations = levels[:, None, None] * target + np.array([0.3, 0.0, -0.2])
+observation_unit = np.array([0, 0, 1, 2, 2, 3, 3])
+unit_strata = np.array(["a", "a", "b", "b"])
+unit_points = np.stack([observations[observation_unit == u].mean(axis=0) for u in range(4)])
+point = unit_points.mean(axis=0)
+```
+
+### By unit within strata
+
+```python
+def by_unit(seed):
+    draws = sr.Resampler(range(len(unit_points)), unit_strata, n=100, seed=seed)
+    return draws.apply(
+        lambda rows: sr.project_set(unit_points[rows].mean(axis=0), axis, weights=weights).r
+    )
+```
+
+### By member
+
+```python
+def by_member(seed):
+    draws = sr.Resampler(range(point.shape[1]), n=100, seed=seed)
+
+    def statistic(columns):
+        member_axis = sr.Axis.between(origin[:, columns], target[:, columns])
+        return sr.project_set(point[:, columns], member_axis, weights=weights[columns]).r
+
+    return draws.apply(statistic)
+```
+
+### By observation within strata
+
+Each observation is a resampling unit. The bootstrap stores `draws` as a
+`B × number of units` int64 array. The array uses 8 bytes per observation per draw.
+
+```python
+def by_observation(seed):
+    strata = unit_strata[observation_unit]
+    draws = sr.Resampler(range(len(observations)), strata, n=100, seed=seed)
+    return draws.apply(
+        lambda rows: sr.project_set(observations[rows].mean(axis=0), axis, weights=weights).r
+    )
+```
+
+Each recipe returns a `(B, m)` array for `B` draws and `m` statistic values.
+Pass that array directly to both summary functions. Each band share uses the
+point estimate corresponding to the recipe.
+
+```python
+unit_r = sr.project_set(point, axis, weights=weights).r
+obs_r = sr.project_set(observations.mean(axis=0), axis, weights=weights).r
+bands = sr.Bands(edges=[0.5, 0.75], labels=["near", "mid", "far"])
+
+for recipe, point_r in [(by_unit, unit_r), (by_member, unit_r), (by_observation, obs_r)]:
+    stats_r = recipe(seed=42)
+    lo, hi, n_finite = sr.percentile_interval(stats_r)
+    share, n_band_finite = sr.band_share(stats_r, point_r, bands)
+```
+
+See the [consumer contract](docs/consumer_gene_sets.md) for the Position record.
 
 ## Intervals
 

@@ -14,6 +14,7 @@ FORBIDDEN = re.compile(
 
 def test_vocabulary():
     files = [ROOT / "README.md"]
+    files.extend((ROOT / "docs").glob("*.md"))
     files.extend(
         path for path in (ROOT / "src").rglob("*")
         if path.is_file() and not (path.suffix == ".pyc" and path.parent.name == "__pycache__")

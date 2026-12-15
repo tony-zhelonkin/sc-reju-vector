@@ -112,7 +112,7 @@ stratum key for unstratified draws is `None`.
 ## Resampling recipes
 
 In this example, each observation has coordinates for two cases. The
-unit-level estimate gives each unit equal weight after averaging its
+unit-level estimate gives each unit equal weight after taking the mean of its
 observations. The observation-level estimate gives each observation equal
 weight. The member-level recipe resamples columns of the unit-level estimate
 together with the corresponding axis columns and weights.
@@ -186,6 +186,28 @@ for recipe, point_r in [(by_unit, unit_r), (by_member, unit_r), (by_observation,
 ```
 
 See the [consumer contract](docs/consumer_gene_sets.md) for the Position record.
+
+## Scalar arm positions
+
+Pass a long DataFrame with `feature`, `group`, `arm`, and `value` to
+`pooled_position` (one value per arm) or `per_unit_position` (one value per
+unit and arm). Both return one row per feature, group, and requested arm
+with `r = (T − A) / (B − A)`, its band, and a gate reason. The origin A
+is 0 and the target B is 1.
+
+The four edges −0.25, 0.25, 0.75, and 1.25 belong to the band above them.
+Use `POSITION_BANDS` for the neutral IDs `b0` through `b4`. Pass your axis label
+map to `result["band"].map(labels)`, where `labels` maps each ID to its display label.
+`toward_origin(r)` tests whether r is below 0.75.
+`POSITION_REASONS` lists the codes that can appear in `reason`.
+
+The pooled recipe uses a magnitude floor and carries no interval.
+The unit recipe requires three finite values per arm and reports a Fieller
+set. It supports a magnitude floor or an anchor interval gate. Supply the
+interval side directly, compute it from draws with `interval_side_from_draws`,
+or let the recipe compute a Welch interval. To use anchor medians for the
+equality check and means for the estimate, pass `zero_effect="median"`.
+The `position` installation extra supplies pandas and SciPy.
 
 ## Intervals
 

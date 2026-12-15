@@ -12,7 +12,7 @@ FORBIDDEN = re.compile(
 )
 
 
-def test_vocabulary():
+def _vocabulary_findings(*, split_identifiers=False):
     files = [ROOT / "README.md"]
     files.extend((ROOT / "docs").glob("*.md"))
     files.extend(
@@ -22,8 +22,20 @@ def test_vocabulary():
     findings = []
     for path in sorted(files):
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if split_identifiers:
+                line = line.replace("_", " ")
             for match in FORBIDDEN.finditer(line):
                 findings.append(f"{path.relative_to(ROOT)}:{number}: {match.group()}")
+    return findings
+
+
+def test_vocabulary():
+    findings = _vocabulary_findings()
+    assert not findings, "\n".join(findings)
+
+
+def test_vocabulary_inside_snake_case():
+    findings = _vocabulary_findings(split_identifiers=True)
     assert not findings, "\n".join(findings)
 
 

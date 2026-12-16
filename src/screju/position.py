@@ -157,12 +157,14 @@ def _anchor_side(rows, keys, supplied, den, var_a, var_b, n_a, n_b, level):
 def per_unit_position(
     frame, *, origin, target, arms, gate="interval", floor=0, anchor_side=None,
     zero_effect="mean", level=0.95, keys=("feature", "group"), unit=None, evaluable=None, reads=None,
+    min_units=3,
 ):
     """Read a scalar position on arm means with an independent-arm Fieller set.
 
     Input columns are `keys`, `arm`, and `value`, with one row per unit.
     Optionally name a unit id column to check uniqueness and an evaluable
-    column to select eligible units. Each arm needs three finite values.
+    column to select eligible units. Each arm needs `min_units` finite values
+    (default three, at least two).
     Set `reads` to a raw count column to enable zero-read handling.
 
     With gate="interval", compute a Welch t interval for target minus origin,
@@ -191,6 +193,8 @@ def per_unit_position(
         raise ValueError("zero_effect must be 'mean' or 'median'")
     if not 0 < level < 1:
         raise ValueError("level must be strictly between zero and one")
+    if int(min_units) != min_units or min_units < 2:
+        raise ValueError("min_units must be an integer of at least two")
     rows, selected = _rows(frame, keys, origin, target, arms)
     summary = _unit_summary(selected, keys, unit, evaluable, reads)
     names = ["n", "mean", "median", "var"]
@@ -203,7 +207,7 @@ def per_unit_position(
     axis = Axis.between(mean_a, mean_b)
     projection = project(mean_c, axis)
 
-    insufficient = ~((n_a >= 3) & (n_b >= 3) & (n_c >= 3))
+    insufficient = ~((n_a >= min_units) & (n_b >= min_units) & (n_c >= min_units))
     unmeasured = projection.flags["unmeasured"]
     both_zero = np.zeros(len(rows), dtype=bool)
     one_zero = both_zero.copy()

@@ -256,3 +256,15 @@ def test_position_keeps_requested_arms_and_missing_slices():
     assert actual.loc[actual.feature.eq("second"), "group"].isna().all()
     for recipe in [sr.pooled_position, sr.per_unit_position]:
         assert recipe(frame.iloc[:0], **AXIS, floor=0).empty
+
+
+def test_unit_minimum_is_configurable():
+    frame = _long({"two_units": ([0, 0.2, np.nan], [1, 1.2, np.nan], [0.4, 0.6, np.nan])})
+    default = sr.per_unit_position(frame, **AXIS, gate="floor", floor=0.25)
+    assert default.reason.to_list() == ["unmeasured"]
+    two = sr.per_unit_position(frame, **AXIS, gate="floor", floor=0.25, min_units=2)
+    assert two.reason.to_list() == [None]
+    np.testing.assert_allclose(two.r, [0.4])
+    assert two.band.to_list() == ["b2"]
+    with pytest.raises(ValueError):
+        sr.per_unit_position(frame, **AXIS, gate="floor", min_units=1)

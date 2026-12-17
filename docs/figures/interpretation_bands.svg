@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 204" width="840" height="204" role="img">
+<title>Example bands for projected position r</title>
+<rect width="840" height="204" rx="18" fill="#f6f8fa"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="bold" text-anchor="middle">
+<rect x="20" y="20" width="160" height="84" fill="#b6dcf4"/>
+<text x="100" y="56" fill="#203650">Beyond</text>
+<text x="100" y="82" fill="#203650">young</text>
+<rect x="180" y="20" width="160" height="84" fill="#bee8dc"/>
+<text x="260" y="69" fill="#203650">Young-like</text>
+<rect x="340" y="20" width="160" height="84" fill="#f5e7ae"/>
+<text x="420" y="56" fill="#203650">Partial</text>
+<text x="420" y="82" fill="#203650">reversal</text>
+<rect x="500" y="20" width="160" height="84" fill="#f6d1af"/>
+<text x="580" y="69" fill="#203650">Old-like</text>
+<rect x="660" y="20" width="160" height="84" fill="#efbbca"/>
+<text x="740" y="56" fill="#203650">Aging</text>
+<text x="740" y="82" fill="#203650">reinforced</text>
+<path d="M180 104 v12" stroke="#203650" stroke-width="2"/>
+<text x="180" y="140" fill="#203650">−0.25</text>
+<path d="M340 104 v12" stroke="#203650" stroke-width="2"/>
+<text x="340" y="140" fill="#203650">0.25</text>
+<path d="M500 104 v12" stroke="#203650" stroke-width="2"/>
+<text x="500" y="140" fill="#203650">0.75</text>
+<path d="M660 104 v12" stroke="#203650" stroke-width="2"/>
+<text x="660" y="140" fill="#203650">1.25</text>
+<circle cx="260" cy="104" r="9" fill="#203650" stroke="white" stroke-width="2"/>
+<text x="260" y="180" fill="#203650">Young (0)</text>
+<circle cx="580" cy="104" r="9" fill="#203650" stroke="white" stroke-width="2"/>
+<text x="580" y="180" fill="#203650">Old (1)</text>
+</g>
+</svg>

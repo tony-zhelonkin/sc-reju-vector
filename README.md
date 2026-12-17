@@ -1,220 +1,145 @@
 # sc-reju-vector
 
-Batch vector projections, numeric bands, resampling, and intervals. The caller
-defines the coordinates, band labels, and statistic.
+**Does a treatment reverse the effects of aging, leave them unchanged, or deepen them further?**
 
-## Example
+## The motivation
+
+I developed this approach while working with a single-cell dataset with three experimental groups.
+
+- **Young** animals received no treatment.
+- **Old** animals received no treatment.
+- **Old + Treatment** animals received an intervention.
+
+I wanted to know whether the treatments could reverse some of the molecular changes I observed with aging.
+
+The experiment lacked Young + Treatment groups, however, so I couldn't estimate the full age-by-treatment interaction.
+
+Under this constraint, a question I could ask was this.
+
+*Given the changes we observe with aging, where does the treated state fall along that same vector?*
+
+## The geometric idea
+
+Imagine each group as a point. One gene gives us a position on a line, two genes give us a point on a plane, and a whole gene set gives us a point in a higher-dimensional space.
+
+Draw a vector from Young to Old. It captures the direction and size of the difference we observe with aging. Now project Old + Treatment onto that line.
+
+![The treatment moves from Old to a point whose perpendicular projection lands at 0.6 on the Young-to-Old axis.](docs/figures/projection.svg)
+
+The projected position is **r**. Young sits at **0** and Old at **1**. Here, `r = 0.6`, so 60% of the aging difference remains along this axis. The treatment has reversed **40%** of that difference.
+
+| Position | Where the projection falls |
+|---|---|
+| `r < 0` | Beyond Young |
+| `r = 0` | At Young |
+| `0 < r < 1` | Between Young and Old |
+| `r = 1` | At Old |
+| `r > 1` | Beyond Old, further in the direction of aging |
+
+### What if some genes increase with age and others decrease?
+
+| Gene | Young | Old | Old + Treatment | r |
+|---|---:|---:|---:|---:|
+| A | 2 | 10 | 6 | 0.5 |
+| B | 10 | 2 | 6 | 0.5 |
+
+With aging, expression goes up for gene A and down for gene B. Treatment lowers A by four units and raises B by four. Both genes move halfway back toward their young expression levels.
+
+### Giving the positions names
+
+When looking across hundreds of genes or pathways, I find it useful to divide the axis into bands. For example, I might describe a position close to 0 as *young-like* and one close to 1 as *old-like*.
+
+![Five example bands from beyond young to aging reinforced, with boundaries at −0.25, 0.25, 0.75 and 1.25.](docs/figures/interpretation_bands.svg)
+
+These are interpretive choices. You can [choose your own thresholds and labels](docs/bands.md) and keep the exact position alongside each label.
+
+## What happens outside the aging axis?
+
+A treatment can reverse some age-associated changes while introducing changes of its own.
+
+![Treatment A projects to 0.35 with a short residual. Treatment B projects to 0.75 with a much longer residual.](docs/figures/residual.svg)
+
+**Treatment A** reverses 65% of the aging difference and stays close to the axis. **Treatment B** reverses 25% and takes the profile further away from the axis.
+
+The **position** tells us how much of the aging difference remains along the axis. The **residual** is the part of the response perpendicular to it. The length of the dashed line measures its size.
+
+## Getting started
+
+From the package directory, install with Python 3.11 or later.
+
+```bash
+python -m pip install .
+```
+
+### A single gene
+
+Try gene A from the table above.
 
 ```python
 import numpy as np
 import screju as sr
 
-A = np.array([[0.0, 0.0]])
-B = np.array([[2.0, 0.0]])
-C = np.array([[1.0, 0.5]])
-axis = sr.Axis.between(A, B)
-projection = sr.project(C, axis)
-bands = sr.Bands(edges=[0.25, 0.75], labels=["near", "mid", "far"])
-point_label = bands.assign(projection.r)
+young = np.array([2.0])
+old = np.array([10.0])
+treated = np.array([6.0])
 
-units = ["u1", "u2", "u3", "u4"]
-observations = np.array([[0.2, 0.2], [0.8, 0.4], [1.2, 0.6], [1.8, 0.8]])
-resampler = sr.Resampler(units, n=1000, seed=42)
-
-
-def statistic(indices):
-    return sr.project(observations[indices].mean(axis=0, keepdims=True), axis).r
-
-
-stats_r = resampler.apply(statistic)
-lo, hi, n_finite = sr.percentile_interval(stats_r)
-share, n_band_finite = sr.band_share(stats_r, projection.r, bands)
+aging = sr.Axis.between(young, old)
+result = sr.project(treated, aging)
+print(result.r)  # [0.5]
 ```
 
-## Axes, projections, and reasons
+### A gene set
 
-Shape `(n,)` means `n` scalar cases. Use `(n, d)` for `n` cases in `d` dimensions
-and `(1, d)` for one vector. Use `Axis.between` for origins and targets or
-`Axis.along` for explicit directions with optional origins. The point and the
-axis inputs have the same shape.
-
-For displacement `v` and direction `a`, the projection is `v / a` in one
-dimension and `sum(v * a) / sum(a * a)` in higher dimensions. The result includes
-the residual vector, displacement, axis and residual norms, and cosine. The foot
-is the projected coordinate when an origin is supplied. Residuals and feet have
-shape `(n, d)`.
-
-The independent `flags` record all applicable reasons. `reason` takes the first
-applicable entry in this order.
-
-1. `unmeasured` for a non-finite coordinate, a false `valid` entry, or a non-finite ratio on a nonzero axis.
-2. `degenerate_axis` for a finite axis of zero length.
-3. `below_floor` for a finite `r` with absolute `magnitude` below `floor`.
-
-Rows without a reason carry `None`. The first two flags make `r` NaN. Rows with
-`below_floor` keep their ratio. The magnitude defaults to the axis norm. Supply
-a finite positive scalar floor and one magnitude per case when overriding it.
-
-## Sets
-
-Use one column per member and one row per case. A shape of `(n,)` represents
-one member across `n` cases and uses the scalar projection when weights are
-omitted. Weights are finite and nonnegative, with one weight per member.
-The ratio is the weighted dot product divided by the weighted squared axis norm.
-Cosine and norms use the same weighted inner product. The residual vector and
-foot use the input coordinates.
-
-A non-finite coordinate or a zero weight marks a member as missing. The
-projection uses zeros for that member's coordinates and retains the reading
-over the present members. A row with no present members is `unmeasured`.
-A finite positive `member_floor` flags present members whose absolute axis
-coordinate falls below it. Those members still contribute to the projection.
-The result adds `members_used` per row and `missing` and `weak` masks per member.
-The `missing_member` and `weak_member` flags follow the three projection flags
-in reason precedence.
+Now put both genes in one row. Each column represents the same gene across all three groups.
 
 ```python
-import numpy as np
-import screju as sr
+young = np.array([[2.0, 10.0]])
+old = np.array([[10.0, 2.0]])
+treated = np.array([[6.0, 6.0]])
 
-axis = sr.Axis.between([[0.0, 0.0, 0.0]], [[2.0, 1.0, 0.1]])
-point = np.array([[1.0, np.nan, 0.2]])
-reading = sr.project_set(point, axis, weights=[2, 1, 1], member_floor=0.25)
-assert reading.members_used.tolist() == [2]
-assert reading.reason.tolist() == ["missing_member"]
-assert reading.flags["weak_member"].tolist() == [True]
+aging = sr.Axis.between(young, old)
+result = sr.project_set(treated, aging)
+print(result.r)              # [0.5]
+print(result.residual_norm)  # [0.]
 ```
 
-## Bands and band shares
+The profile lands exactly halfway along the axis. Try changing the treated values to `[[7.0, 7.0]]`. The position stays at 0.5, but now the residual has a positive length.
 
-Provide strictly increasing edges and one more label than edge. With the example
-bands, `0.25` goes to `"mid"` under `closed="right"`, which uses search side
-`"right"`. With `closed="left"`, it goes to `"near"`. Non-finite values have
-index `-1` and label `None`.
-
-`band_share` divides the number of draws in the point's band by all draws. It
-also reports the finite draw count per column. A non-finite point has a NaN share.
-
-## Resampling
-
-Supply a seed for reproducible draws. A bootstrap draws each stratum with
-replacement at its original size and groups columns by first appearance of the
-strata. With `scheme="jackknife"`, each draw leaves out one unit. Use jackknife
-with unstratified units.
-
-`record()` includes the seed, scheme, draw count, and stratum sizes. The realised
-count `n_distinct_resamples` counts distinct draws by their sorted indices within
-each stratum. The combinatorial count `n_possible_resamples` multiplies
-`C(2k - 1, k)` across strata of size `k` for bootstrap. One stratum of four units
-has 35 possibilities. For jackknife both counts equal the number of units. The
-stratum key for unstratified draws is `None`.
-
-## Resampling recipes
-
-In this example, each observation has coordinates for two cases. The
-unit-level estimate gives each unit equal weight after taking the mean of its
-observations. The observation-level estimate gives each observation equal
-weight. The member-level recipe resamples columns of the unit-level estimate
-together with the corresponding axis columns and weights.
+### Assigning a band
 
 ```python
-import numpy as np
-import screju as sr
-
-origin = np.zeros((2, 3))
-target = np.array([[1.0, 2.0, 3.0], [2.0, 1.0, 2.0]])
-axis = sr.Axis.between(origin, target)
-weights = np.array([1.0, 2.0, 1.0])
-levels = np.array([0.2, 0.4, 0.5, 0.6, 0.9, 1.0, 1.1])
-observations = levels[:, None, None] * target + np.array([0.3, 0.0, -0.2])
-observation_unit = np.array([0, 0, 1, 2, 2, 3, 3])
-unit_strata = np.array(["a", "a", "b", "b"])
-unit_points = np.stack([observations[observation_unit == u].mean(axis=0) for u in range(4)])
-point = unit_points.mean(axis=0)
+bands = sr.Bands(
+    edges=[-0.25, 0.25, 0.75, 1.25],
+    labels=["Beyond young", "Young-like", "Partial reversal", "Old-like", "Aging reinforced"],
+)
+print(bands.assign(result.r))  # ['Partial reversal']
 ```
 
-### By unit within strata
+## The mathematics
 
-```python
-def by_unit(seed):
-    draws = sr.Resampler(range(len(unit_points)), unit_strata, n=100, seed=seed)
-    return draws.apply(
-        lambda rows: sr.project_set(unit_points[rows].mean(axis=0), axis, weights=weights).r
-    )
-```
+Let $Y$, $O$ and $T$ be the young, old and treated states. The aging vector is $a = O - Y$. The projected position and the fraction reversed are
 
-### By member
+$$
+r = \frac{(T-Y)\cdot a}{a\cdot a}, \qquad \text{reversal} = 1-r.
+$$
 
-```python
-def by_member(seed):
-    draws = sr.Resampler(range(point.shape[1]), n=100, seed=seed)
+For a single gene, this simplifies to $r = (T-Y)/(O-Y)$.
 
-    def statistic(columns):
-        member_axis = sr.Axis.between(origin[:, columns], target[:, columns])
-        return sr.project_set(point[:, columns], member_axis, weights=weights[columns]).r
+## What can we conclude?
 
-    return draws.apply(statistic)
-```
+When Young and Old are nearly identical, small changes can produce large swings in position. Check the size of the aging difference and use independent biological replicates to [assess uncertainty](docs/uncertainty.md) when available.
 
-### By observation within strata
+A shift toward Young describes molecular reversal along the measured axis. Establishing biological rejuvenation takes additional evidence. Without a treated young group, we also can't tell whether the response is specific to old animals.
 
-Each observation is a resampling unit. The bootstrap stores `draws` as a
-`B × number of units` int64 array. The array uses 8 bytes per observation per draw.
+## Beyond aging
 
-```python
-def by_observation(seed):
-    strata = unit_strata[observation_unit]
-    draws = sr.Resampler(range(len(observations)), strata, n=100, seed=seed)
-    return draws.apply(
-        lambda rows: sr.project_set(observations[rows].mean(axis=0), axis, weights=weights).r
-    )
-```
+The same geometry works whenever you have two reference states and a third state to interpret. You could ask how far a treated sample moves from disease toward health, or how closely a perturbed system returns to baseline during recovery.
 
-Each recipe returns a `(B, m)` array for `B` draws and `m` statistic values.
-Pass that array directly to both summary functions. Each band share uses the
-point estimate corresponding to the recipe.
+## Documentation
 
-```python
-unit_r = sr.project_set(point, axis, weights=weights).r
-obs_r = sr.project_set(observations.mean(axis=0), axis, weights=weights).r
-bands = sr.Bands(edges=[0.5, 0.75], labels=["near", "mid", "far"])
-
-for recipe, point_r in [(by_unit, unit_r), (by_member, unit_r), (by_observation, obs_r)]:
-    stats_r = recipe(seed=42)
-    lo, hi, n_finite = sr.percentile_interval(stats_r)
-    share, n_band_finite = sr.band_share(stats_r, point_r, bands)
-```
-
-See the [consumer contract](docs/consumer_gene_sets.md) for the Position record.
-
-## Scalar arm positions
-
-Pass a long DataFrame with `feature`, `group`, `arm`, and `value` to
-`pooled_position` (one value per arm) or `per_unit_position` (one value per
-unit and arm). Both return one row per feature, group, and requested arm
-with `r = (T − A) / (B − A)`, its band, and a gate reason. The origin A
-is 0 and the target B is 1.
-
-The four edges −0.25, 0.25, 0.75, and 1.25 belong to the band above them.
-Use `POSITION_BANDS` for the neutral IDs `b0` through `b4`. Pass your axis label
-map to `result["band"].map(labels)`, where `labels` maps each ID to its display label.
-`toward_origin(r)` tests whether r is below 0.75.
-`POSITION_REASONS` lists the codes that can appear in `reason`.
-
-The pooled recipe uses a magnitude floor and carries no interval.
-The unit recipe requires three finite values per arm and reports a Fieller
-set. It supports a magnitude floor or an anchor interval gate. Supply the
-interval side directly, compute it from draws with `interval_side_from_draws`,
-or let the recipe compute a Welch interval. To use anchor medians for the
-equality check and means for the estimate, pass `zero_effect="median"`.
-The `position` installation extra supplies pandas and SciPy.
-
-## Intervals
-
-`percentile_interval` takes linear percentiles of finite draws along the first
-axis and returns both bounds and the finite count. An empty column has NaN bounds.
-
-`fieller_interval` returns both bounds of a ratio set and its shape. `bounded`
-means the segment between the returned roots. `exclusive` means the two rays
-outside the returned roots. `unbounded` carries NaN bounds and covers a negative
-discriminant or a zero leading coefficient.
+- [Understanding the geometry](docs/geometry.md)
+- [Working with gene sets](docs/gene_sets.md)
+- [Defining effect bands](docs/bands.md)
+- [Quantifying uncertainty](docs/uncertainty.md)
+- [Working with experimental groups](docs/positions.md)
+- [API reference](docs/api.md)

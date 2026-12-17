@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 470" width="840" height="470" role="img">
+<title>Two treatment responses</title>
+<rect width="840" height="470" rx="18" fill="#f6f8fa"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="bold" text-anchor="middle">
+<path d="M90 390 L730 230" stroke="#203650" stroke-width="4"/><path d="M-8 0 L-28 -9 V9 Z" transform="translate(730 230) rotate(-14.036)" fill="#203650"/>
+<path d="M314 334 L298 270" stroke="#00796f" stroke-width="3" stroke-dasharray="8 6"/><path d="M298 338 l-4 -16 16 -4" fill="none" stroke="#00796f" stroke-width="2"/>
+<path d="M730 230 L298 270" stroke="#00796f" stroke-width="4"/><path d="M-8 0 L-28 -9 V9 Z" transform="translate(298 270) rotate(174.710)" fill="#00796f"/>
+<circle cx="298" cy="270" r="9" fill="#00796f" stroke="white" stroke-width="2"/>
+<circle cx="314" cy="334" r="9" fill="#00796f" stroke="white" stroke-width="2"/>
+<text x="298" y="249" fill="#00796f">Treatment A</text>
+<text x="324" y="377" fill="#00796f">r = 0.35</text>
+<path d="M570 270 L518 62" stroke="#994369" stroke-width="3" stroke-dasharray="8 6"/><path d="M554 274 l-4 -16 16 -4" fill="none" stroke="#994369" stroke-width="2"/>
+<path d="M730 230 L518 62" stroke="#994369" stroke-width="4"/><path d="M-8 0 L-28 -9 V9 Z" transform="translate(518 62) rotate(-141.605)" fill="#994369"/>
+<circle cx="518" cy="62" r="9" fill="#994369" stroke="white" stroke-width="2"/>
+<circle cx="570" cy="270" r="9" fill="#994369" stroke="white" stroke-width="2"/>
+<text x="518" y="41" fill="#994369">Treatment B</text>
+<text x="580" y="313" fill="#994369">r = 0.75</text>
+<circle cx="90" cy="390" r="9" fill="#203650" stroke="white" stroke-width="2"/>
+<circle cx="730" cy="230" r="9" fill="#203650" stroke="white" stroke-width="2"/>
+<text x="96" y="434" fill="#203650">Young (0)</text>
+<text x="739" y="275" fill="#203650">Old (1)</text>
+</g>
+</svg>

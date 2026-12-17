@@ -20,22 +20,35 @@ def run_python_blocks(path):
     return namespace
 
 
+def test_readme_example():
+    example = run_python_blocks(ROOT / "README.md")
+    result = example["result"]
+    np.testing.assert_allclose(result.r, [0.5])
+    np.testing.assert_allclose(result.residual_norm, [0.0])
+    assert example["bands"].assign(result.r).tolist() == ["Partial reversal"]
+
+
+@pytest.mark.parametrize("guide", ["bands.md", "positions.md"])
+def test_guide_examples(guide):
+    run_python_blocks(ROOT / "docs" / guide)
+
+
 @pytest.fixture(scope="module")
-def readme():
-    return run_python_blocks(ROOT / "README.md")
+def uncertainty():
+    return run_python_blocks(ROOT / "docs" / "uncertainty.md")
 
 
 @pytest.mark.parametrize(("recipe", "point"), [
     ("by_unit", "unit_r"), ("by_member", "unit_r"), ("by_observation", "obs_r"),
 ])
-def test_readme_recipe(readme, recipe, point):
-    draw = readme[recipe]
+def test_uncertainty_recipe(uncertainty, recipe, point):
+    draw = uncertainty[recipe]
     stats = draw(seed=42)
     assert stats.shape == (100, 2)
     np.testing.assert_array_equal(stats, draw(seed=42))
     assert not np.array_equal(stats, draw(seed=43))
     lo, hi, n_finite = percentile_interval(stats)
-    share, n_band_finite = band_share(stats, readme[point], readme["bands"])
+    share, n_band_finite = band_share(stats, uncertainty[point], uncertainty["bands"])
     assert lo.shape == hi.shape == share.shape == (2,)
     assert np.all(np.isfinite(lo) & np.isfinite(hi) & (lo <= hi))
     assert np.all((share >= 0) & (share <= 1))
@@ -44,7 +57,7 @@ def test_readme_recipe(readme, recipe, point):
 
 
 def test_consumer_example():
-    example = run_python_blocks(ROOT / "docs" / "consumer_gene_sets.md")
+    example = run_python_blocks(ROOT / "docs" / "gene_sets.md")
     positions = example["positions"]
     assert [(p["unit"], p["population"], p["contrast"]) for p in positions] == [
         ("u1", "p1", "c1"), ("u2", "p1", "c1"),

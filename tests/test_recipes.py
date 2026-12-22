@@ -25,7 +25,7 @@ def test_readme_example():
     result = example["result"]
     np.testing.assert_allclose(result.r, [0.5])
     np.testing.assert_allclose(result.residual_norm, [0.0])
-    assert example["bands"].assign(result.r).tolist() == ["Partial reversal"]
+    assert example["bands"].assign(result.r).tolist() == ["Between Young and Old"]
 
 
 @pytest.mark.parametrize("guide", ["bands.md", "positions.md"])

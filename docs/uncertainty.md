@@ -10,20 +10,24 @@ and rebuild the axis inside each draw.
 
 ## Evidence for a replicated position
 
-The [corrected recipe](positions.md) checks coverage, axis strength, departure
-from the target and distance to the origin. It uses a balanced exchange of
-target and treated units to assess departures from the target band. The
-pooled-minus-origin axis stays fixed across the exchanges. The rank counts
-every split with an absolute difference at least as large as the observed
-one, including ties. Under the dated policy, rank two of 70 is the cutoff
-for a drawn value outside the target band.
+The [corrected recipe](positions.md) asks one question before it shows a
+position away from the target: would this separation appear if the target
+and treated units were interchangeable?
 
-This is evidence per cell under exchangeability. A drawn value locates the
-treated group along the reference axis. A value inside the target band
-leaves the treatment effect unresolved. A leave-one-unit-out range describes
-sensitivity to individual units. The Fieller sets and resampling summaries
-below remain available for descriptive analysis, including the older
-`per_unit_position` and `pooled_position` recipes.
+With four target and four treated units there are 70 ways to split the eight
+into two groups of four. The recipe scores every split along a fixed axis,
+from the origin to the pooled mean of the eight, and ranks the observed
+split among them. Ties count against the observed split. Under policy
+`2026-12` a position outside the target band is shown at rank 1 or 2 of 70.
+
+Read this as evidence for one cell. Across a page of many cells, up to 2 in
+70 cells with no effect pass by chance, so compare the number shown away
+from the target with that expectation.
+
+A value inside the target band leaves the treatment effect open. The
+leave-one-unit-out range in the record shows how far one unit moves the
+estimate. The Fieller sets and resampling summaries below serve the
+descriptive recipes, `per_unit_position` and `pooled_position`.
 
 ## A first bootstrap
 

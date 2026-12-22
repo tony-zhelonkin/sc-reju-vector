@@ -83,15 +83,12 @@ feature order. The row-level fields `row_state`, `row_flag`, `row_flag_cases`,
 `row_flag_arms` and `row_driver_n` summarize all requested treatments
 within each group and set. Reference diagnostics and row state use the
 reference arms even when a requested treatment is unmeasured.
-`row_flag_arms` lists flagged arms in the requested order. The phase 02
-supplementary export renames `row_flag_arms` to `row_flag_treatments` and
-preserves the values and their order.
+`row_flag_arms` lists flagged arms in the requested order.
 
 `CORRECTED_POSITION_STATES` lists the two display states.
-`CORRECTED_POSITION_REASONS` lists the failures in gate order. A drawn value
-expresses position along the reference axis after checks for measurement,
-axis strength, distinguishability and distance. An at-target value leaves
-the treatment effect unresolved. See [the position guide](positions.md).
+`CORRECTED_POSITION_REASONS` lists the blank reasons in check order. See
+[the position guide](positions.md) for the estimate, the checks and how to
+read a shown value.
 
 ## Descriptive scalar positions
 

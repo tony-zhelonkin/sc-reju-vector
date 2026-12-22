@@ -2,21 +2,29 @@
 
 Bands give names to intervals of projected positions. With Young at 0 and
 Old at 1, the built-in `POSITION_BANDS` use the following boundaries.
-The labels depend on the axis.
+The display names here are one possible wording.
 
-| ID | Position | Aging | Paired senescence | Taa rulers |
-|---|---|---|---|---|
-| `b0` | `r < -0.25` | beyond Young | beyond closed gap | beyond Memory or beyond Naive |
-| `b1` | `-0.25 ≤ r < 0.25` | consistent with Young | consistent with a closed gap | consistent with Memory or consistent with Naive |
-| `b2` | `0.25 ≤ r < 0.75` | between Young and Old | gap partly closed | between Memory and Old Taa or between Naive and Old Taa |
-| `b3` | `0.75 ≤ r < 1.25` | at Old | at Old gap | at Old Taa |
-| `b4` | `1.25 ≤ r` | beyond Old | beyond Old gap | beyond Old Taa |
+![Position bands on the aging axis](figures/interpretation_bands.svg)
 
-An edge value belongs to the interval above it. The [replicated recipe](positions.md)
-assigns a band only after the coverage, axis strength, distinguishability and
-distance gates pass. A drawn value is a continuous position along the named
-axis. The at-target band leaves the treatment effect unresolved. The
-descriptive recipes also use these intervals for their in-sample projections.
+| ID | Position | Example label |
+|---|---|---|
+| `b0` | `r < -0.25` | Beyond Young |
+| `b1` | `-0.25 ≤ r < 0.25` | Consistent with Young |
+| `b2` | `0.25 ≤ r < 0.75` | Between Young and Old |
+| `b3` | `0.75 ≤ r < 1.25` | At Old |
+| `b4` | `1.25 ≤ r` | Beyond Old |
+
+An edge value belongs to the interval above it, so 0.75 reads "At Old".
+Keep the numeric value when comparing nearby estimates.
+
+The names are modest on purpose. "Consistent with Young" says where the
+estimate falls and leaves the biology to further evidence. Another axis
+takes its own names through a label map on the same IDs, for example
+"consistent with a closed gap" on a paired difference.
+
+The [corrected recipe](positions.md) assigns a band only after its four
+checks pass. The at-target band `b3` leaves the treatment effect open. The
+descriptive recipes use the same intervals for their plain projections.
 
 ## Choosing your own boundaries
 

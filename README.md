@@ -49,6 +49,8 @@ With aging, expression goes up for gene A and down for gene B. Treatment lowers 
 
 When looking across hundreds of genes or pathways, I find it useful to divide the axis into bands. For example, I might describe a position close to 0 as *consistent with Young* and one close to 1 as *at Old*.
 
+![Five example bands from beyond Young to beyond Old, with boundaries at −0.25, 0.25, 0.75 and 1.25.](docs/figures/interpretation_bands.svg)
+
 These are interpretive choices. You can [choose your own thresholds and labels](docs/bands.md) and keep the exact position alongside each label.
 
 ## What happens outside the aging axis?
@@ -61,25 +63,38 @@ A treatment can reverse some age-associated changes while introducing changes of
 
 The **position** tells us how much of the aging difference remains along the axis. The **residual** is the part of the response perpendicular to it. The length of the dashed line measures its size.
 
-## Replicated treatment positions
+## What does noise do to the position?
 
-For replicated data, use `corrected_positions` with `position_policy("2026-12")`.
-It subtracts the sampling variance contributions of the reference means from
-the position estimate. The recipe checks unit coverage, axis strength,
-distinguishability from the target for values outside its band, and proximity
-to the origin for multifeature values below the target band.
+So far each group has been a single point. In practice each point is a mean over a few animals, and every mean carries sampling noise.
 
-A drawn value estimates the fraction of the reference difference remaining
-along the axis. A value at the target leaves the treatment effect unresolved.
-A value drawn away from the target passes a per-cell exchange test. Claims
-about changes across features or about biological rejuvenation require
-separate evidence. The projections below and the older `pooled_position` and
-`per_unit_position` recipes describe the observed geometry.
+That noise stays in the projection. Noise in the Old mean makes the aging vector look longer than it is, and the treated group gains nothing along that extra length. Positions get pulled toward the middle of the axis, so a treatment that changes nothing lands short of 1 and reads as a partial reversal.
 
-See [working with experimental groups](docs/positions.md) for the recipe,
-blank reasons and sensitivity flags.
+This is the main reason I revised the estimate. With a handful of animals per group, I wanted a position I could trust to sit at Old when the treatment had left the profile alone.
 
-## Getting started with descriptive projections
+For replicated data, the package estimates the noise from the spread across animals and removes its expected share from the projection.
+
+$$
+r = \frac{(T-Y)\cdot a - V_Y}{a\cdot a - V_Y - V_O}
+$$
+
+$V_Y$ and $V_O$ are the sampling variances of the Young and Old means, summed over genes. A treatment that changes nothing now centres on 1.
+
+The same thinking decides when a position is shown at all. Four checks run in order.
+
+| Check | The question it asks |
+|---|---|
+| Measurable | Are there enough animals in each group to estimate the noise? |
+| Real axis | Is the aging difference larger than its own noise? |
+| Distinguishable | Does a position away from Old still stand out when Old and treated animals swap places? |
+| Nearer to Young | Is the treated profile closer to Young than Old is? |
+
+A position that fails a check is left blank, and the record keeps the reason.
+
+A position shown away from Old means the treated animals separate from the Old animals along the aging axis. A position shown at Old leaves the treatment effect open. The record also flags a position that one or two genes carry.
+
+`corrected_positions` runs the estimate and the checks. The thresholds live in a dated policy, `position_policy("2026-12")`, so a result can name the rules it was read under. See [working with experimental groups](docs/positions.md) for the input table, the checks and the flags.
+
+## Getting started
 
 From the package directory, install with Python 3.11 or later.
 
@@ -121,17 +136,14 @@ print(result.residual_norm)  # [0.]
 
 The profile lands exactly halfway along the axis. Try changing the treated values to `[[7.0, 7.0]]`. The position stays at 0.5, but now the residual has a positive length.
 
-### Assigning a custom display label
-
-The legacy example below demonstrates custom labels for a descriptive
-projection. Use the [current axis wording](docs/bands.md) for gated positions.
+### Assigning a band
 
 ```python
 bands = sr.Bands(
     edges=[-0.25, 0.25, 0.75, 1.25],
-    labels=["Beyond young", "Young-like", "Partial reversal", "Old-like", "Aging reinforced"],
+    labels=["Beyond Young", "Consistent with Young", "Between Young and Old", "At Old", "Beyond Old"],
 )
-print(bands.assign(result.r))  # ['Partial reversal']
+print(bands.assign(result.r))  # ['Between Young and Old']
 ```
 
 ## The mathematics
@@ -146,7 +158,7 @@ For a single gene, this simplifies to $r = (T-Y)/(O-Y)$.
 
 ## What can we conclude?
 
-When Young and Old are nearly identical, small changes can produce large swings in position. Check the size of the aging difference and use independent biological replicates to [assess uncertainty](docs/uncertainty.md) when available.
+When Young and Old are nearly identical, small changes can produce large swings in position. With replicates, the real-axis check leaves such a position blank. Without them, check the size of the aging difference yourself and [assess uncertainty](docs/uncertainty.md) where you can.
 
 A shift toward Young describes molecular reversal along the measured axis. Establishing biological rejuvenation takes additional evidence. Without a treated young group, we also can't tell whether the response is specific to old animals.
 

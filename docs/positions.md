@@ -8,9 +8,14 @@ python -m pip install '.[position]'
 
 ## Replicated groups
 
-Supply a wide table with one row per unit and group after applying the cell
-floor. The feature columns must hold comparable measurements. Use the same
-prespecified feature list across the reference and treatment arms.
+With a few units per group, every group mean carries sampling noise, and the
+noise pulls a projected position toward the middle of the axis. The corrected
+recipe estimates that noise from the spread across units, removes its
+expected share, and shows a position only when the data can carry it.
+
+Supply a wide table with one row per unit and group. The feature columns
+hold comparable measurements. Use one prespecified feature list for the
+reference and treatment arms.
 
 ```python
 import pandas as pd
@@ -31,45 +36,72 @@ record = sr.corrected_positions(
 assert record.loc[0, "r"] == 0.5
 ```
 
-For group means, let `d = target - origin` and `x = treated - origin`.
-Let `V_O`, `V_Y` and `V_T` be the summed sampling variances of their
-respective target, origin and treated means. Each uses the sample variance
-across units divided by the group size. The estimate is
-`r = (x @ d - V_Y) / D` with `D = d @ d - V_O - V_Y`.
-For a paired axis, compute each unit's difference before calling the recipe.
-Supply those differences as features and pass `origin=None` to fix the
-origin and its sampling variance at zero.
+### The estimate
 
-The first failing gate sets the blank reason.
+Let `d = target - origin` and `x = treated - origin`, both from group means.
+`V_O`, `V_Y` and `V_T` are the sampling variances of the target, origin and
+treated means, summed over features. Each is the variance across units
+divided by the group size.
 
-| Gate | Policy `2026-12` | Blank reason |
+```text
+r = (x @ d - V_Y) / D        D = d @ d - V_O - V_Y
+```
+
+`D` is the squared reference difference with its noise removed. A treated
+group that sits at the target centres on 1.
+
+For a paired axis, compute each unit's difference first, supply the
+differences as features and pass `origin=None`. The origin is then zero and
+carries no sampling variance.
+
+### The four checks
+
+The checks run in order, and the first one that fails sets the blank reason.
+
+| Check | Policy `2026-12` | Blank reason |
 |---|---|---|
-| Measurable | At least three eligible units per measured arm | `unmeasured` |
-| Real axis | Positive `D` at least as large as `V_O + V_Y` | `weak_axis` |
-| Distinguishable | Outside `b3`, the target and treatment each have four units and the exchange rank is at most two of 70 | `not_distinguishable` |
-| Nearer to the origin | Below `b3`, multifeature sets require `(x @ x - V_T - V_Y) / D < 1` | `off_axis` |
+| Measurable | At least three eligible units in every measured arm | `unmeasured` |
+| Real axis | `D` is positive and at least as large as `V_O + V_Y` | `weak_axis` |
+| Distinguishable | A value outside `b3` needs four target and four treated units, and an exchange rank of 1 or 2 of 70 | `not_distinguishable` |
+| Nearer to the origin | A multifeature value below `b3` needs `(x @ x - V_T - V_Y) / D < 1` | `off_axis` |
 
-Drawn values estimate how much of the reference difference remains along the
-axis. Zero is the origin and one is the target. A value in the at-target
-band leaves open whether treatment changed the group. Values outside that
-band pass a per-cell exchange test. The direct treated-minus-target contrast
-addresses changes across individual features. Interpret positions for features
-chosen on the same contrast as exploratory unless that selection is repeated
-inside every exchange.
+The exchange rank swaps target and treated units in every balanced way and
+counts the splits that separate at least as far as the observed one. See
+[quantifying uncertainty](uncertainty.md#evidence-for-a-replicated-position).
 
-The display `r` and `band` are empty on blank rows. The supplementary
-`r_estimate` retains the number wherever estimable. A drawn multifeature cell
-carries `few_genes` when one feature or the top pair accounts for at least half
-the uncorrected squared reference difference. A drawn multifeature cell outside
-the target band carries `one_gene_response` when removing a feature shifts
-the estimate by more than 0.25. One-feature deletion diagnostics use positive
-remaining denominators. Both flags may apply to the same cell. The record also
-contains driver names, IDs, directions and shares, the largest computable
-single-feature shift and the finite leave-one-unit-out range. See the
-[API reference](api.md) for column names and [bands](bands.md) for interval
-labels and boundaries.
+### Reading a shown value
+
+A shown value estimates how much of the reference difference remains along
+the axis: 0 is the origin and 1 is the target. A value in the at-target band
+leaves open whether the treatment changed the group. A value outside it has
+passed the exchange check for that one cell.
+
+A position summarizes movement along one axis. Use the direct
+treated-minus-target contrast for changes in individual features. Treat a
+position as exploratory when its features were chosen on the same contrast,
+unless the choice is repeated inside every exchange.
+
+### Flags and the record
+
+`r` and `band` are empty on blank rows, and `r_estimate` keeps the number
+wherever it can be computed. Two flags mark shown multifeature values that
+rest on very few features.
+
+- `few_genes`: one feature, or the top two together, carry at least half of
+  the squared reference difference.
+- `one_gene_response`: outside the target band, removing one feature shifts
+  the estimate by more than 0.25.
+
+Both can apply to one cell. The record names the driver features with their
+shares and directions, the largest single-feature shift, and the
+leave-one-unit-out range. See the [API reference](api.md) for the columns
+and [bands](bands.md) for the intervals.
 
 ## Descriptive pooled and per-unit recipes
+
+The two recipes below report the plain projection `r = (T − A) / (B − A)`
+for one feature at a time. They describe the observed geometry and apply no
+noise correction.
 
 ## One value per group
 

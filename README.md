@@ -173,4 +173,5 @@ The same geometry works whenever you have two reference states and a third state
 - [Defining effect bands](docs/bands.md)
 - [Quantifying uncertainty](docs/uncertainty.md)
 - [Working with experimental groups](docs/positions.md)
+- [Sharing units between the anchors](docs/positions.md#sharing-units-between-the-anchors)
 - [API reference](docs/api.md)

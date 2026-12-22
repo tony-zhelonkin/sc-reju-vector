@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Add `shared_anchor_position` and `shared_anchor_positions` for target
+  and reference values measured on the same unit. The paired difference
+  supplies the axis variance and the paired covariance contributes to the
+  numerator correction.
+- Add `shared_anchor_exchange_rank` to exchange complete unit records
+  along a direction pooled across both groups.
+
 ## 0.3.0
 
 - Add `corrected_positions` for replicated groups. It removes the sampling

@@ -108,3 +108,53 @@ Both [table functions](positions.md) take `frame` and keyword arguments
   `toward_origin(r)` tests `r < 0.75`.
 - `POSITION_REASONS` contains `unmeasured`, `no_axis_effect`, `below_floor`,
   `axis_interval_includes_zero` and `not_estimable_zero_reads`.
+
+## Shared-anchor positions
+
+- `shared_anchor_position(target, reference, treated)` takes finite
+  unit-by-feature arrays. The caller aligns target and reference rows by unit
+  and all columns by feature. Treated units come from an independent group.
+  The result extends the corrected point record with `V` equal to the
+  summed mean variance of the paired difference, `v_difference` by feature,
+  and `C` and `covariance_by_feature` for the summed and feature-level
+  sampling covariance of the paired means.
+- `shared_anchor_exchange_rank(target, reference, treated, treated_reference)`
+  takes equally sized finite arrays with two aligned roles per group. It
+  returns `(rank, n_splits)`. It uses a direction pooled across both groups.
+  Complementary splits count separately and the upper rank includes ties
+  within `1e-12` times the largest split score.
+- `shared_anchor_positions(frame, *, target, arms, feature_sets, policy,
+  keys=("group",), unit="unit", feature_names=None)` aligns records by
+  unit ID. The `target` argument names the arm containing the two anchors.
+  The frame has an `arm` column and a `role` column with values `target`
+  and `reference`. Within each group, each unit belongs to one arm and
+  supplies at most one row per role. Feature sets list ordered, distinct
+  feature columns.
+
+The table has the corrected position columns plus `N`, `Vd` (equal to
+`V`), `Vm`, `C`, `n_reference_pairs`, `n_treated_pairs`,
+`estimate_eligible` and `exchange_eligible`. The eligibility fields
+describe whether there are enough complete measurements for each operation.
+The exchange rank is evaluated after the real-axis check. The two feature
+flags use the dated policy tokens `few_genes` and `one_gene_response` in
+their established order. See
+[sharing units between the anchors](positions.md#sharing-units-between-the-anchors).
+
+Shared-anchor calculations center measurements on a common observed reference
+value for each feature before computing means and moments. The anchor keeps
+its own power-of-two scale and is computed once per group and feature set.
+Each treated arm carries a separate scale into its comparison. Paired
+differences also carry their own feature scales, so variation in one
+reference feature cannot erase an axis in another. The exchange sums the
+signed inputs before normalizing the direction. It scores wide exponent
+ranges with exact binary rational arithmetic. Positions,
+distance ratios, gate decisions and deletion diagnostics use the scaled
+contributions. Each feature contribution keeps its own exponent until
+export or summation. Feature deletions use the retained contributions.
+Ordinary feature sets use cumulative sums in both directions. Widely
+separated contributions use exact integer sums of the binary64 terms
+before each retained sum is rounded. Raw squared-unit outputs, including `D`, `V`, `N`,
+`C`, variances and per-feature contributions, are converted back to the
+input units for reporting. Overflow returns signed infinity and underflow
+can return a subnormal value or signed zero. These values can occur beside
+a finite, shown position.

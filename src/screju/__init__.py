@@ -20,8 +20,9 @@ from .position import (
 from .policy import position_policy
 from .resample import Resampler
 from .sets import SetProjection, project_set
+from .shared_anchor import shared_anchor_exchange_rank, shared_anchor_position, shared_anchor_positions
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "Axis",
@@ -47,5 +48,8 @@ __all__ = [
     "corrected_positions",
     "exchange_rank",
     "position_policy",
+    "shared_anchor_position",
+    "shared_anchor_exchange_rank",
+    "shared_anchor_positions",
     "__version__",
 ]

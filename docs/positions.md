@@ -97,6 +97,81 @@ shares and directions, the largest single-feature shift, and the
 leave-one-unit-out range. See the [API reference](api.md) for the columns
 and [bands](bands.md) for the intervals.
 
+## Sharing units between the anchors
+
+Some experiments measure both anchors on the same unit. When the two
+measurements move together, their difference can be steadier than either
+measurement alone. The same reference values also enter the distance from
+the reference to the treated mean. Their covariance with the target affects
+how much noise to remove from the numerator.
+
+Start with one target and one reference measurement per unit in the
+reference group. Use a fixed feature list. Let `d` be the mean of the
+paired differences and `x` the treated mean minus the paired reference
+mean. Write `Vd` for the sum of the feature variances of the paired
+differences divided by the number of pairs. Write `Vm` and `C` for the
+sum of the reference feature variances and the sum of the paired
+feature covariances, each divided by the same number of pairs. The
+variances and covariance use the sample convention with one degree of
+freedom removed.
+
+```text
+D = d @ d - Vd
+N = x @ d - Vm + C
+r = N / D
+```
+
+The calculation adds the small covariance correction directly. It
+estimates `C - Vm` as the covariance of the reference with the paired
+difference, divided by the number of pairs. This preserves the numerator
+when the reference variance and the paired covariance are both large.
+
+The nearer-to-origin check uses `(x @ x - Vm - Vt) / D`, with `Vt`
+the summed mean variance of the treated targets. The real-axis check
+compares `D` to `Vd`. If the observed feature covariances are zero, the
+estimate reduces to the independent-groups formula on these arrays.
+Independent populations can still have a nonzero sample covariance.
+
+```python
+import pandas as pd
+import screju as sr
+
+units = pd.DataFrame([
+    {"arm": arm, "unit": f"{arm}-{i}", "role": role, "feature_a": value}
+    for arm, target_value in [("baseline", 10.0), ("intervention", 5.0)]
+    for i in range(4)
+    for role, value in [("target", target_value), ("reference", 0.0)]
+])
+result = sr.shared_anchor_positions(
+    units, keys=(), target="baseline", arms=["intervention"],
+    feature_sets={"example": ["feature_a"]}, policy=sr.position_policy("2026-12"),
+)
+assert result.loc[0, "r"] == 0.5
+assert result.loc[0, "exchange_rank"] == 2
+```
+
+Rows can arrive in any order. A missing or nonfinite feature makes its
+whole role unavailable for that set. The baseline contributes complete
+pairs to the estimate. Every finite treated target contributes to the
+treated mean, including units whose reference role is unavailable.
+
+Under the dated policy, a position outside the at-target band needs
+four complete baseline units and four complete treated units supporting
+the estimate. The exchange moves each complete record together, scores
+target values along the pooled mean paired difference, and compares the
+absolute mean score gap across all 70 assignments. The direction uses
+both groups, so swapping labels leaves it fixed. The exchange assumes
+whole units are interchangeable under the null. A missing treated
+reference can leave an estimate available while withholding evidence for
+a departure. A shown value within the at-target band still leaves the
+treatment effect open.
+
+The feature-deletion diagnostic keeps the units and drops one contribution
+at a time. The unit-deletion range keeps the features and removes both
+anchor measurements when a baseline unit is omitted. The package applies
+both concentration flags using the dated thresholds. Treat results from
+features selected on the observed contrast as exploratory.
+
 ## Descriptive pooled and per-unit recipes
 
 The two recipes below report the plain projection `r = (T − A) / (B − A)`

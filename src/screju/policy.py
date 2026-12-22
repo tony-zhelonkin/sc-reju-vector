@@ -36,3 +36,16 @@ _POLICIES = {
 def position_policy(name):
     """Return the immutable policy registered under a date."""
     return _POLICIES[name]
+
+
+_POSITION_FLAG_RECORDS = {
+    (False, False): ("", ""),
+    (True, False): ("few_genes", "reference"),
+    (False, True): ("one_gene_response", "response"),
+    (True, True): ("few_genes;one_gene_response", "both"),
+}
+
+
+def _position_flags(reference, response):
+    """Return the established flag token string and case for a shown position."""
+    return _POSITION_FLAG_RECORDS[reference, response]

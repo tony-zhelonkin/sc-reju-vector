@@ -4,6 +4,11 @@ from .axis import Axis, Projection, project
 from .bands import Bands, band_share
 from .intervals import fieller_interval, percentile_interval
 from .position import (
+    CORRECTED_POSITION_REASONS,
+    CORRECTED_POSITION_STATES,
+    corrected_position,
+    corrected_positions,
+    exchange_rank,
     POSITION_BANDS,
     POSITION_EDGES,
     POSITION_REASONS,
@@ -12,10 +17,11 @@ from .position import (
     pooled_position,
     toward_origin,
 )
+from .policy import position_policy
 from .resample import Resampler
 from .sets import SetProjection, project_set
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "Axis",
@@ -35,5 +41,11 @@ __all__ = [
     "per_unit_position",
     "pooled_position",
     "toward_origin",
+    "CORRECTED_POSITION_REASONS",
+    "CORRECTED_POSITION_STATES",
+    "corrected_position",
+    "corrected_positions",
+    "exchange_rank",
+    "position_policy",
     "__version__",
 ]

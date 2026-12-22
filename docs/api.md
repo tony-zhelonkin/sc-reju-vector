@@ -50,7 +50,50 @@ for weighting and flag precedence.
   denominator, their variances, covariance and critical value. It returns
   lower and upper bounds and the [set shape](uncertainty.md#intervals).
 
-## Scalar positions
+## Corrected positions
+
+- `position_policy("2026-12")` returns the immutable policy for the four gates
+  and the two flags.
+- `corrected_position(origin, target, treated)` takes finite, aligned
+  unit-by-feature NumPy arrays with at least two units per measured arm.
+  Pass `origin=None` for paired inputs expressed as within-unit differences.
+  The result mapping contains `r`, `D`, `V` (combined reference variance),
+  `N` (corrected numerator), `uncorrected_r`, `distance_ratio`, displacements
+  `d` and `x`, per-feature mean variances `v_origin`, `v_target`, `v_treated`,
+  and additive `numerator_by_feature` and `denominator_by_feature` arrays.
+- `exchange_rank(origin, target, treated)` returns `(rank, n_splits)`.
+  Target and treated have equal sample sizes. Complementary assignments
+  count separately. The upper rank includes ties within `1e-12` times the
+  largest split score. If all split scores are zero, every split ties.
+- `corrected_positions(frame, *, origin, target, arms, feature_sets, policy,
+  keys=("group",), unit="unit", feature_names=None)` takes a per-unit wide
+  DataFrame, a mapping of set IDs to ordered feature IDs, and an optional
+  mapping of feature IDs to display names. Each unit ID is unique within a
+  group. A unit with a non-finite coordinate is omitted for that whole set.
+
+The corrected table is keyed by `keys`, `feature_set` and `arm`. It reports
+`n_features`, `n_origin`, `n_target`, `n_treated`, `D`, `V`, `r_estimate`,
+`r`, `band`, `state`, `reason`, `exchange_rank`, `n_splits`, `loo_min`,
+`loo_max`, `uncorrected_r`, `distance_ratio`, `top_share` and `top_two_share`.
+It also reports `flag`, `flag_case`, `driver_ids`, `driver_names`,
+`driver_shares`, `driver_direction`, `driver_rule`, `response_driver`,
+`response_driver_name` and `response_shift`. Reference driver values follow
+descending share and use semicolon delimiters. Ties follow the supplied
+feature order. The row-level fields `row_state`, `row_flag`, `row_flag_cases`,
+`row_flag_arms` and `row_driver_n` summarize all requested treatments
+within each group and set. Reference diagnostics and row state use the
+reference arms even when a requested treatment is unmeasured.
+`row_flag_arms` lists flagged arms in the requested order. The phase 02
+supplementary export renames `row_flag_arms` to `row_flag_treatments` and
+preserves the values and their order.
+
+`CORRECTED_POSITION_STATES` lists the two display states.
+`CORRECTED_POSITION_REASONS` lists the failures in gate order. A drawn value
+expresses position along the reference axis after checks for measurement,
+axis strength, distinguishability and distance. An at-target value leaves
+the treatment effect unresolved. See [the position guide](positions.md).
+
+## Descriptive scalar positions
 
 Both [table functions](positions.md) take `frame` and keyword arguments
 `origin`, `target`, `arms` and `keys=("feature", "group")`.

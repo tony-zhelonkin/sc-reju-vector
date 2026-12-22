@@ -2,20 +2,21 @@
 
 Bands give names to intervals of projected positions. With Young at 0 and
 Old at 1, the built-in `POSITION_BANDS` use the following boundaries.
-The display names here are one possible interpretation.
+The labels depend on the axis.
 
-![Position bands on the aging axis](figures/interpretation_bands.svg)
+| ID | Position | Aging | Paired senescence | Taa rulers |
+|---|---|---|---|---|
+| `b0` | `r < -0.25` | beyond Young | beyond closed gap | beyond Memory or beyond Naive |
+| `b1` | `-0.25 ≤ r < 0.25` | consistent with Young | consistent with a closed gap | consistent with Memory or consistent with Naive |
+| `b2` | `0.25 ≤ r < 0.75` | between Young and Old | gap partly closed | between Memory and Old Taa or between Naive and Old Taa |
+| `b3` | `0.75 ≤ r < 1.25` | at Old | at Old gap | at Old Taa |
+| `b4` | `1.25 ≤ r` | beyond Old | beyond Old gap | beyond Old Taa |
 
-| ID | Position | Example label |
-|---|---|---|
-| `b0` | `r < -0.25` | Beyond young |
-| `b1` | `-0.25 ≤ r < 0.25` | Young-like |
-| `b2` | `0.25 ≤ r < 0.75` | Partial reversal |
-| `b3` | `0.75 ≤ r < 1.25` | Old-like |
-| `b4` | `1.25 ≤ r` | Aging reinforced |
-
-A position of 0.75 still represents 25% reversal. It falls in the old-like
-band by convention. Keep the numeric value when comparing nearby estimates.
+An edge value belongs to the interval above it. The [replicated recipe](positions.md)
+assigns a band only after the coverage, axis strength, distinguishability and
+distance gates pass. A drawn value is a continuous position along the named
+axis. The at-target band leaves the treatment effect unresolved. The
+descriptive recipes also use these intervals for their in-sample projections.
 
 ## Choosing your own boundaries
 

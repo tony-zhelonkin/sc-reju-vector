@@ -8,6 +8,23 @@ The examples hold reference values fixed for each feature. To include
 uncertainty in estimated references, resample their independent units too
 and rebuild the axis inside each draw.
 
+## Evidence for a replicated position
+
+The [corrected recipe](positions.md) checks coverage, axis strength, departure
+from the target and distance to the origin. It uses a balanced exchange of
+target and treated units to assess departures from the target band. The
+pooled-minus-origin axis stays fixed across the exchanges. The rank counts
+every split with an absolute difference at least as large as the observed
+one, including ties. Under the dated policy, rank two of 70 is the cutoff
+for a drawn value outside the target band.
+
+This is evidence per cell under exchangeability. A drawn value locates the
+treated group along the reference axis. A value inside the target band
+leaves the treatment effect unresolved. A leave-one-unit-out range describes
+sensitivity to individual units. The Fieller sets and resampling summaries
+below remain available for descriptive analysis, including the older
+`per_unit_position` and `pooled_position` recipes.
+
 ## A first bootstrap
 
 ```python

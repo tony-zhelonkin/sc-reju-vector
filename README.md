@@ -47,9 +47,7 @@ With aging, expression goes up for gene A and down for gene B. Treatment lowers 
 
 ### Giving the positions names
 
-When looking across hundreds of genes or pathways, I find it useful to divide the axis into bands. For example, I might describe a position close to 0 as *young-like* and one close to 1 as *old-like*.
-
-![Five example bands from beyond young to aging reinforced, with boundaries at −0.25, 0.25, 0.75 and 1.25.](docs/figures/interpretation_bands.svg)
+When looking across hundreds of genes or pathways, I find it useful to divide the axis into bands. For example, I might describe a position close to 0 as *consistent with Young* and one close to 1 as *at Old*.
 
 These are interpretive choices. You can [choose your own thresholds and labels](docs/bands.md) and keep the exact position alongside each label.
 
@@ -63,7 +61,25 @@ A treatment can reverse some age-associated changes while introducing changes of
 
 The **position** tells us how much of the aging difference remains along the axis. The **residual** is the part of the response perpendicular to it. The length of the dashed line measures its size.
 
-## Getting started
+## Replicated treatment positions
+
+For replicated data, use `corrected_positions` with `position_policy("2026-12")`.
+It subtracts the sampling variance contributions of the reference means from
+the position estimate. The recipe checks unit coverage, axis strength,
+distinguishability from the target for values outside its band, and proximity
+to the origin for multifeature values below the target band.
+
+A drawn value estimates the fraction of the reference difference remaining
+along the axis. A value at the target leaves the treatment effect unresolved.
+A value drawn away from the target passes a per-cell exchange test. Claims
+about changes across features or about biological rejuvenation require
+separate evidence. The projections below and the older `pooled_position` and
+`per_unit_position` recipes describe the observed geometry.
+
+See [working with experimental groups](docs/positions.md) for the recipe,
+blank reasons and sensitivity flags.
+
+## Getting started with descriptive projections
 
 From the package directory, install with Python 3.11 or later.
 
@@ -105,7 +121,10 @@ print(result.residual_norm)  # [0.]
 
 The profile lands exactly halfway along the axis. Try changing the treated values to `[[7.0, 7.0]]`. The position stays at 0.5, but now the residual has a positive length.
 
-### Assigning a band
+### Assigning a custom display label
+
+The legacy example below demonstrates custom labels for a descriptive
+projection. Use the [current axis wording](docs/bands.md) for gated positions.
 
 ```python
 bands = sr.Bands(
